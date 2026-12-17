@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/Monitoring.Core/Monitoring.Core.csproj" />
+  <Project Path="src/Monitoring.Wpf/Monitoring.Wpf.csproj" />
+  <Project Path="tests/Monitoring.Core.Tests/Monitoring.Core.Tests.csproj" />
+</Solution>
