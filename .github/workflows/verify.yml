@@ -38,13 +38,28 @@ jobs:
       - run: dotnet build SystemMonitoringDashboard.slnx -c Release --no-restore
       - name: Run WPF and native sampling smoke checks
         shell: pwsh
+        env:
+          CAPTURE_VISUALS: ${{ github.event_name == 'push' && github.ref == 'refs/heads/test/windows-visual-review' }}
         run: |
           $app = Resolve-Path './src/Monitoring.Wpf/bin/Release/net10.0-windows/Monitoring.Wpf.exe'
-          $p = Start-Process -FilePath $app.Path -ArgumentList '--smoke-test' -PassThru
-          if (-not $p.WaitForExit(20000)) {
+          $smokeArgs = @('--smoke-test')
+          if ($env:CAPTURE_VISUALS -eq 'true') {
+            $captureDir = Join-Path $env:RUNNER_TEMP 'wpf-captures'
+            $smokeArgs += @('--capture-dir', ('"{0}"' -f $captureDir))
+          }
+          $p = Start-Process -FilePath $app.Path -ArgumentList $smokeArgs -PassThru
+          if (-not $p.WaitForExit(60000)) {
             Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
             throw 'WPF smoke test timed out.'
           }
           if ($p.ExitCode -ne 0) {
             throw "WPF smoke test exited with code $($p.ExitCode)."
           }
+      - name: Upload Windows visual review evidence
+        if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/test/windows-visual-review' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wpf-visual-review
+          path: ${{ runner.temp }}/wpf-captures/
+          if-no-files-found: warn
+          retention-days: 5
